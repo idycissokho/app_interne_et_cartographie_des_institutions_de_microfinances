@@ -98,9 +98,11 @@ export function ItineraireAccueil({ institution, siege }: Props) {
     resultat_ = <ChargementItineraire />;
   } else if (erreur) {
     const configuration = erreur.statut === 501;
+    // Relancer ne change rien : départ invalide, institution introuvable ou position du siège non fiable.
+    const definitive = erreur.statut === 400 || erreur.statut === 404 || erreur.statut === 422;
     resultat_ = (
       <Avis ton="danger" titre={erreur.statut === 400 ? "Point de départ invalide" : erreur.statut === 429 ? "Trop de demandes" : configuration ? "Calcul d'itinéraire non disponible" : "Le calcul n'a pas abouti"}
-        action={!configuration && erreur.statut !== 400 ? <button type="button" style={{ ...btnSecondaire, height: 40 }} onClick={() => void calcul.refetch()}>Réessayer</button> : undefined}>
+        action={!configuration && !definitive ? <button type="button" style={{ ...btnSecondaire, height: 40 }} onClick={() => void calcul.refetch()}>Réessayer</button> : undefined}>
         {erreur.statut === 429 ? "Patientez une minute avant de relancer le calcul." : messageApi(erreur)}
       </Avis>
     );

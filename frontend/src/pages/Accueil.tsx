@@ -49,11 +49,6 @@ const nombre = (n: number) => n.toLocaleString("fr-FR");
 const plat = (t: string) => t.normalize("NFD").replace(/[̀-ͯ]/g, "").toUpperCase();
 const compact = (t: string) => plat(t).replace(/[^A-Z0-9]/g, "");
 
-/**
- * Numéros du siège, tels que saisis dans la liste officielle (« 338696965 », « 33 829 20 20 / 77 503 06 06 »,
- * « +221 33 849 02 48 ») : un numéro par entrée, chiffres groupés à la sénégalaise, lien d'appel.
- */
-
 /** Position du siège dans le Sénégal (hors valeur par défaut de l'import), sinon null. */
 function lonLat(f: Institution): [number, number] | null {
   if (!f.position) return null;

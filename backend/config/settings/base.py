@@ -301,6 +301,12 @@ REST_FRAMEWORK = {
     "DEFAULT_PAGINATION_CLASS": "config.pagination.PaginationStandard",
     "PAGE_SIZE": 20,
     "DEFAULT_SCHEMA_CLASS": "drf_spectacular.openapi.AutoSchema",
+    # Nombre de proxys de confiance devant Django (Nginx, Apache) : les limites « par adresse IP »
+    # lisent l'IP du client dans X-Forwarded-For en partant de la fin, à cette profondeur.
+    # Sans ce réglage, DRF prendrait l'en-tête entier, fourni par le client : en changeant sa
+    # valeur à chaque requête, un script contournerait les limites (connexion, accueil public).
+    # 0 = aucun proxy, seule l'adresse de la connexion (REMOTE_ADDR) compte.
+    "NUM_PROXIES": env.int("DJANGO_NUM_PROXIES", default=1),
     # Limitation des tentatives de connexion (force brute) : par adresse IP.
     "DEFAULT_THROTTLE_RATES": {
         "connexion": env("LIMITE_CONNEXION", default="10/min"),

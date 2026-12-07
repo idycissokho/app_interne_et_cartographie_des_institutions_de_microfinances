@@ -774,9 +774,6 @@ select.fi-input.bad,select.ps-input.bad,select.di-input.bad{border-color:#DC2626
 .rg-releve dt{font-size:var(--t-sm);color:#6B7280}
 .rg-releve dd{margin:0;font-size:var(--t-md);font-weight:600;color:#0B1424;overflow-wrap:anywhere}
 .rg-nouvelle{align-self:flex-start;margin-top:22px}
-.rg-telephones{display:flex;flex-direction:column;gap:2px}
-.rg-telephones a{color:#0B1424;text-decoration:none;white-space:nowrap}
-.rg-telephones a:hover{color:#8A6A1F;text-decoration:underline;text-underline-offset:3px}
 .rg-extrait-carte{position:relative;min-height:460px;border-left:1px solid #ECEAE6;background:#FAFAF8}
 .rg-extrait-carte > div:first-child{position:absolute;inset:0}
 .rg-carte-note{position:absolute;left:14px;right:14px;bottom:14px;margin:0;padding:8px 12px;border-radius:8px;background:rgba(255,255,255,.95);border:1px solid #E7E5E4;font-size:var(--t-xs);color:#4A5568}
@@ -922,6 +919,9 @@ select.fi-input.bad,select.ps-input.bad,select.di-input.bad{border-color:#DC2626
 .ct-ligne{display:flex;align-items:center;justify-content:inherit;gap:8px 12px;flex-wrap:wrap}
 .ct-numero{white-space:nowrap;font-variant-numeric:tabular-nums}
 .ct-aucun{color:#9AA3B2}
+.ct-brut{color:#4A5568;font-size:var(--t-sm);overflow-wrap:anywhere}
+.ct-droite .ct-liste{align-items:flex-end}
+.ct-droite .ct-ligne{justify-content:flex-end}
 /* Dans les tableaux : même taille que les boutons d'action (32 px) */
 .tbl .ct-boutons{gap:4px}
 .tbl .ct-bouton{min-width:32px;height:32px;padding:0 6px}
