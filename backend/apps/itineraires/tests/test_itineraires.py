@@ -394,3 +394,20 @@ def test_public_limite_par_adresse_ip(client, imf):
     with simuler(), mock.patch.dict(ScopedRateThrottle.THROTTLE_RATES, {"itineraire_public": "2/min"}):
         codes = [client.post(URL_PUBLIC, corps(imf), content_type="application/json").status_code for _ in range(3)]
     assert codes == [200, 200, 429]
+
+
+@VALHALLA
+def test_public_limite_non_contournable_par_x_forwarded_for(client, imf):
+    """Un X-Forwarded-For forgé, différent à chaque requête, ne crée pas de nouveau compteur :
+    derrière le proxy de confiance, seule l'adresse qu'il a ajoutée (dernier maillon) compte."""
+    from rest_framework.throttling import ScopedRateThrottle
+
+    with simuler(), mock.patch.dict(ScopedRateThrottle.THROTTLE_RATES, {"itineraire_public": "2/min"}):
+        codes = [
+            client.post(
+                URL_PUBLIC, corps(imf), content_type="application/json",
+                HTTP_X_FORWARDED_FOR=f"10.0.0.{i}, 203.0.113.7",
+            ).status_code
+            for i in range(3)
+        ]
+    assert codes == [200, 200, 429]

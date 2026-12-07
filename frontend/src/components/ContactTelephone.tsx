@@ -46,8 +46,11 @@ function Boutons({ n, libelles, nom }: { n: Numero; libelles: boolean; nom?: str
 
 /** Colonne « Contact » : boutons du premier numéro joignable (WhatsApp sur le premier portable). */
 export function ContactIcones({ telephone, nom }: { telephone: string | null | undefined; nom?: string }) {
-  const numeros = numerosTelephone(telephone).filter((n) => n.appel);
-  if (!numeros.length) return <span className="ct-aucun" title="Aucun numéro renseigné">—</span>;
+  const tous = numerosTelephone(telephone);
+  if (!tous.length) return <span className="ct-aucun" title="Aucun numéro renseigné">—</span>;
+  const numeros = tous.filter((n) => n.appel);
+  // Texte saisi mais inutilisable pour un appel (« à compléter »…) : on le montre tel quel.
+  if (!numeros.length) return <span className="ct-brut" title="Numéro non reconnu">{tous.map((n) => n.affiche).join(" / ")}</span>;
   const appel = numeros[0]!;
   const portable = numeros.find((n) => n.whatsapp);
   return (
@@ -64,8 +67,8 @@ export function ContactListe({ telephone, nom, vide = "Non renseigné" }: { tele
   if (!numeros.length) return <span className="ct-aucun">{vide}</span>;
   return (
     <span className="ct-liste">
-      {numeros.map((n) => (
-        <span key={n.affiche} className="ct-ligne">
+      {numeros.map((n, i) => (
+        <span key={`${i}-${n.affiche}`} className="ct-ligne">
           <span className="ct-numero">{n.affiche}</span>
           <Boutons n={n} libelles nom={nom} />
         </span>
