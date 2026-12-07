@@ -930,7 +930,13 @@ select.fi-input.bad,select.ps-input.bad,select.di-input.bad{border-color:#DC2626
 @media (pointer:coarse){.ct-bouton{min-width:44px;height:44px}.ct-libelles .ct-bouton{height:40px}}
 
 /* Import / export : historique cliquable (rapport de chaque import) */
-.ie-hist{transition:background-color .12s ease}
-.ie-hist:hover{background:#FAFAF9!important}
-.ie-hist[aria-current="true"]:hover{background:#FAF6EC!important}
-.ie-hist:focus-visible{outline:2px solid #C9A44C;outline-offset:2px}
+.ie-hist{border:1px solid transparent;border-radius:10px;background:transparent;transition:background-color .12s ease,border-color .12s ease}
+.ie-hist + .ie-hist{margin-top:4px}
+.ie-hist:hover{background:#FAFAF9}
+.ie-hist[aria-current="true"]{background:#FBF8F1;border-color:#EADFC6}
+.ie-hist:focus{outline:none}
+.ie-hist:focus-visible{border-color:#C9A44C;box-shadow:0 0 0 3px rgba(201,164,76,.25)}
+/* Rapport : retour vers le formulaire d'import, en tête du panneau */
+.ie-retour{align-self:flex-start;display:inline-flex;align-items:center;gap:8px;height:36px;padding:0 14px 0 10px;border:1px solid #E7E5E4;border-radius:999px;background:#FFFFFF;font:inherit;font-size:var(--t-sm);font-weight:600;color:#0B1424;cursor:pointer;transition:border-color .12s ease,background-color .12s ease}
+.ie-retour:hover{border-color:#A8A29E;background:#FAFAF9}
+.ie-retour:focus-visible{outline:2px solid #C9A44C;outline-offset:2px}
