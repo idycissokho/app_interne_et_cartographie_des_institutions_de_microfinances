@@ -928,3 +928,9 @@ select.fi-input.bad,select.ps-input.bad,select.di-input.bad{border-color:#DC2626
 @media (pointer:coarse){.tbl .ct-bouton{min-width:44px;height:44px}}
 /* Écran tactile : cibles d'au moins 44 px */
 @media (pointer:coarse){.ct-bouton{min-width:44px;height:44px}.ct-libelles .ct-bouton{height:40px}}
+
+/* Import / export : historique cliquable (rapport de chaque import) */
+.ie-hist{transition:background-color .12s ease}
+.ie-hist:hover{background:#FAFAF9!important}
+.ie-hist[aria-current="true"]:hover{background:#FAF6EC!important}
+.ie-hist:focus-visible{outline:2px solid #C9A44C;outline-offset:2px}

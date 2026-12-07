@@ -5,6 +5,7 @@
  * L'import suivi est mémorisé (sessionStorage) : en quittant puis en revenant sur la page, on retrouve
  * la même progression, puis le même rapport jusqu'à « Nouvel import ».
  * Le rapport distingue les lignes nouvelles, celles déjà en base (mises à jour) et les doublons du fichier.
+ * « Derniers imports » : chaque import s'ouvre pour revoir son rapport détaillé (ou sa progression).
  * Export : tout le référentiel, ou une seule région.
  */
 import { useEffect, useRef, useState, type CSSProperties } from "react";
@@ -56,6 +57,17 @@ const extension = (nom: string | null | undefined) => (nom ? (nom.split(/[?#]/)[
 const extensionImport = (h: Importation) => extension(h.fichier) || (h.type_import === "IMF" ? "XLSX" : "CSV");
 /** Nom du fichier importé, tiré de son adresse sur le serveur (« importations/2026/11/liste.xlsx »). */
 const nomFichier = (url: string | null | undefined) => (url ? decodeURIComponent(url.split(/[?#]/)[0].split("/").pop() ?? "") : "");
+/** « 25 avr. 2026 à 14:32 » : moment exact de l'import, dans l'en-tête du rapport. */
+const dateHeure = (iso: string) => new Date(iso).toLocaleString("fr-FR", { day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" }).replace(",", " à");
+/** Résumé chiffré d'un import terminé, dans l'historique : « 45 lignes · 40 nouvelles · 2 mises à jour · 3 en erreur ». */
+function resume(h: Importation): string {
+  const parties = [`${nombre(h.nb_lignes_total)} ${pluriel(h.nb_lignes_total, "ligne")}`];
+  const nouvelles = h.nb_lignes_creees ?? h.nb_lignes_importees;
+  if (nouvelles) parties.push(`${nombre(nouvelles)} ${pluriel(nouvelles, "nouvelle")}`);
+  if (h.nb_lignes_mises_a_jour) parties.push(`${nombre(h.nb_lignes_mises_a_jour)} ${pluriel(h.nb_lignes_mises_a_jour, "mise à jour", "mises à jour")}`);
+  parties.push(h.nb_lignes_erreur ? `${nombre(h.nb_lignes_erreur)} en erreur` : "aucune erreur");
+  return parties.join(" · ");
+}
 /** Import suivi par cet onglet : retrouvé en revenant sur la page (progression, puis rapport). */
 const memoire = memoireImport;
 
@@ -120,8 +132,19 @@ export function Donnees() {
   function reprendre(i: Importation) {
     memoire.ecrire(i.id);
     setType(i.type_import);
-    if (EN_TRAITEMENT.has(i.statut)) { setSuivi(i); setStep(2); } else { setRes(i); setStep(3); }
+    setFichier(null); setLignes(null); setErreur(null);
+    if (EN_TRAITEMENT.has(i.statut)) { setSuivi(i); setStep(2); } else { setSuivi(null); setRes(i); setStep(3); }
   }
+  // Clic sur un import de l'historique : son rapport s'affiche dans le panneau principal.
+  const panneau = useRef<HTMLElement>(null);
+  function consulter(h: Importation) {
+    setPageErreurs(1); setPageDoublons(1);
+    reprendre(h);
+    // Sur écran étroit, l'historique est sous le panneau : on y ramène la vue.
+    if (panneau.current && panneau.current.getBoundingClientRect().top < 0) panneau.current.scrollIntoView({ behavior: "smooth", block: "start" });
+  }
+  /** Import affiché dans le panneau (rapport ou progression), mis en évidence dans l'historique. */
+  const affiche = step === 3 ? res?.id : step === 2 ? suivi?.id : undefined;
   useEffect(() => {
     if (repris.current) return;
     const id = memoire.lire();
@@ -178,7 +201,7 @@ export function Donnees() {
 
         {tab === "import" && (
           <div style={{ display: "flex", flexWrap: "wrap", gap: 20, alignItems: "flex-start" }}>
-            <section className="ie-up d1" style={{ flex: "999 1 560px", minWidth: 0, borderRadius: 12, background: "#FFFFFF", border: "1px solid #E7E5E4", overflow: "hidden" }}>
+            <section ref={panneau} className="ie-up d1" style={{ flex: "999 1 560px", scrollMarginTop: 16, minWidth: 0, borderRadius: 12, background: "#FFFFFF", border: "1px solid #E7E5E4", overflow: "hidden" }}>
               <div style={{ padding: "20px 24px", borderBottom: "1px solid #F0EFED", background: "#FFFFFF" }}><Etapes etapes={["Type et fichier", "Traitement", "Rapport"]} courante={step} /></div>
               <div style={{ padding: 24, display: "flex", flexDirection: "column", gap: 20 }}>
                 {step === 1 && (<>
@@ -235,6 +258,14 @@ export function Donnees() {
                 )}
 
                 {step === 3 && res && (<>
+                  <div style={{ display: "flex", alignItems: "center", gap: 12, flexWrap: "wrap" }}>
+                    <span style={{ width: 38, height: 38, flex: "none", borderRadius: 10, background: "#F5F5F4", color: "#8A6A1F", display: "flex", alignItems: "center", justifyContent: "center", fontSize: "var(--t-2xs)", fontWeight: 700 }}>{extensionImport(res)}</span>
+                    <div style={{ flex: 1, minWidth: 0 }}>
+                      <b style={{ fontSize: "var(--t-base)" }}>Rapport · {LIB[res.type_import]}</b>
+                      <div style={{ fontSize: "var(--t-sm)", color: "#6B7280", overflowWrap: "anywhere" }}>{[nomFichier(res.fichier), res.utilisateur_email, dateHeure(res.date_creation)].filter(Boolean).join(" · ")}</div>
+                    </div>
+                    <span style={{ fontSize: "var(--t-2xs)", fontWeight: 700, padding: "4px 9px", borderRadius: 999, whiteSpace: "nowrap", background: (SB[res.statut] ?? SB.EN_ATTENTE)[0], color: (SB[res.statut] ?? SB.EN_ATTENTE)[1] }}>{(SB[res.statut] ?? SB.EN_ATTENTE)[2]}</span>
+                  </div>
                   <div style={{ display: "flex", flexWrap: "wrap", gap: 14, alignItems: "stretch" }}>
                     <div style={{ flex: "1 1 200px", display: "flex", alignItems: "center", gap: 16, padding: 18, borderRadius: 12, background: "#FFFFFF", border: "1px solid #E7E5E4" }}>
                       <svg width="72" height="72" viewBox="0 0 72 72" aria-hidden="true"><circle cx="36" cy="36" r="30" fill="none" stroke="#F0EFED" strokeWidth="8" /><circle cx="36" cy="36" r="30" fill="none" stroke="#C9A44C" strokeWidth="8" strokeLinecap="round" strokeDasharray={`${((188.5 * taux) / 100).toFixed(1)} 188.5`} transform="rotate(-90 36 36)"><animate attributeName="stroke-dasharray" from="0 188.5" to={`${((188.5 * taux) / 100).toFixed(1)} 188.5`} dur="1.2s" fill="freeze" /></circle></svg>
@@ -262,6 +293,11 @@ export function Donnees() {
                         </tbody>
                       </Tableau>
                     </CadreTableau>
+                  )}
+                  {doublons.length === 0 && lignesErreur.length === 0 && (
+                    <div style={{ display: "flex", gap: 10, alignItems: "center", padding: "12px 14px", borderRadius: 10, background: res.statut === "ECHEC" ? "#FDECEC" : "#F0FDF4", color: res.statut === "ECHEC" ? "#991B1B" : "#166534", fontSize: "var(--t-sm)", fontWeight: 500 }}>
+                      {res.statut === "ECHEC" ? "L'import a échoué sans rapport détaillé : vérifiez le format du fichier, puis relancez-le." : "Aucune erreur ni doublon : toutes les lignes lues ont été enregistrées."}
+                    </div>
                   )}
                   {lignesErreur.length > 0 && (
                     <CadreTableau
@@ -294,12 +330,23 @@ export function Donnees() {
               <h2 style={{ margin: "0 0 10px 0", fontSize: "var(--t-lg)", fontWeight: 700 }}>Derniers imports</h2>
               {(d.hist?.results ?? []).map((h) => {
                 const c = SB[h.statut] ?? SB.EN_ATTENTE;
+                const actif = h.id === affiche;
+                const enCours = EN_TRAITEMENT.has(h.statut);
                 return (
-                  <div key={h.id} style={{ display: "flex", gap: 12, alignItems: "center", padding: "12px 4px", borderBottom: "1px solid #F5F5F4" }}>
+                  <button key={h.id} type="button" className="ie-hist" aria-current={actif ? "true" : undefined} onClick={() => consulter(h)}
+                    title={enCours ? "Suivre la progression de cet import" : "Voir le détail de cet import"}
+                    style={{ display: "flex", gap: 12, alignItems: "flex-start", width: "100%", padding: "12px 10px", margin: "0 -6px", border: "none", borderBottom: "1px solid #F5F5F4", borderRadius: 10, background: actif ? "#FAF6EC" : "transparent", boxShadow: actif ? "inset 3px 0 0 #C9A44C" : undefined, font: "inherit", color: "#0B1424", textAlign: "left", cursor: "pointer" }}>
                     <span style={{ width: 38, height: 38, flex: "none", borderRadius: 10, background: "#F5F5F4", color: "#8A6A1F", display: "flex", alignItems: "center", justifyContent: "center", fontSize: "var(--t-2xs)", fontWeight: 700 }}>{extensionImport(h)}</span>
-                    <div style={{ flex: 1, minWidth: 0 }}><div style={{ fontSize: "var(--t-sm)", fontWeight: 600 }}>{LIB[h.type_import]}</div><div style={{ fontSize: "var(--t-xs)", color: "#6B7280", overflowWrap: "anywhere" }}>{h.utilisateur_email} · {ilYa(h.date_creation)}</div></div>
-                    <span style={{ fontSize: "var(--t-2xs)", fontWeight: 700, padding: "4px 9px", borderRadius: 999, whiteSpace: "nowrap", background: c[0], color: c[1] }}>{c[2]}{h.statut === "EN_COURS" && h.nb_lignes_total ? ` · ${pourcent((100 * (h.nb_lignes_importees + h.nb_lignes_erreur)) / h.nb_lignes_total)}` : ""}</span>
-                  </div>
+                    <span style={{ flex: 1, minWidth: 0, display: "flex", flexDirection: "column", gap: 3 }}>
+                      <span style={{ display: "flex", alignItems: "center", gap: 8, justifyContent: "space-between" }}>
+                        <b style={{ fontSize: "var(--t-sm)", fontWeight: 600 }}>{LIB[h.type_import]}</b>
+                        <span style={{ fontSize: "var(--t-2xs)", fontWeight: 700, padding: "4px 9px", borderRadius: 999, whiteSpace: "nowrap", background: c[0], color: c[1] }}>{c[2]}{h.statut === "EN_COURS" && h.nb_lignes_total ? ` · ${pourcent((100 * (h.nb_lignes_importees + h.nb_lignes_erreur)) / h.nb_lignes_total)}` : ""}</span>
+                      </span>
+                      <span style={{ fontSize: "var(--t-xs)", color: "#6B7280", overflowWrap: "anywhere" }}>{h.utilisateur_email} · {ilYa(h.date_creation)}</span>
+                      {!enCours && <span style={{ fontSize: "var(--t-xs)", color: "#4A5568" }}>{resume(h)}</span>}
+                      <span style={{ fontSize: "var(--t-xs)", fontWeight: 600, color: "#8A6A1F" }}>{actif ? "Affiché ci-contre" : enCours ? "Suivre la progression →" : "Voir le détail →"}</span>
+                    </span>
+                  </button>
                 );
               })}
               {d.hist && d.hist.results.length === 0 && <span style={{ fontSize: "var(--t-sm)", color: "#6B7280" }}>Aucun import pour le moment.</span>}
