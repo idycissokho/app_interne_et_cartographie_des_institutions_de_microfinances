@@ -130,6 +130,9 @@ export function Donnees() {
   // rapport) ; à défaut, un import encore en cours lancé par cet utilisateur.
   const repris = useRef(false);
   function reprendre(i: Importation) {
+    // Import déjà terminé : rien à annoncer (sinon la notification « Import terminé » s'afficherait
+    // en ouvrant simplement son rapport depuis l'historique).
+    if (!EN_TRAITEMENT.has(i.statut)) memoire.marquerAnnonce(i.id);
     memoire.ecrire(i.id);
     setType(i.type_import);
     setFichier(null); setLignes(null); setErreur(null);
@@ -144,6 +147,7 @@ export function Donnees() {
     if (panneau.current && panneau.current.getBoundingClientRect().top < 0) panneau.current.scrollIntoView({ behavior: "smooth", block: "start" });
   }
   /** Import affiché dans le panneau (rapport ou progression), mis en évidence dans l'historique. */
+  const retourImport = () => { memoire.effacer(); setStep(1); };
   const affiche = step === 3 ? res?.id : step === 2 ? suivi?.id : undefined;
   useEffect(() => {
     if (repris.current) return;
@@ -258,7 +262,11 @@ export function Donnees() {
                 )}
 
                 {step === 3 && res && (<>
-                  <div style={{ display: "flex", alignItems: "center", gap: 12, flexWrap: "wrap" }}>
+                  <button type="button" className="ie-retour" onClick={retourImport}>
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M19 12H5M12 19l-7-7 7-7" /></svg>
+                    Retour à l'import
+                  </button>
+                  <div style={{ display: "flex", alignItems: "center", gap: 12, flexWrap: "wrap", marginTop: -8 }}>
                     <span style={{ width: 38, height: 38, flex: "none", borderRadius: 10, background: "#F5F5F4", color: "#8A6A1F", display: "flex", alignItems: "center", justifyContent: "center", fontSize: "var(--t-2xs)", fontWeight: 700 }}>{extensionImport(res)}</span>
                     <div style={{ flex: 1, minWidth: 0 }}>
                       <b style={{ fontSize: "var(--t-base)" }}>Rapport · {LIB[res.type_import]}</b>
@@ -321,7 +329,7 @@ export function Donnees() {
                 </>)}
               </div>
               <div style={{ padding: "16px 24px", borderTop: "1px solid #F0EFED", display: "flex", justifyContent: "space-between", gap: 10, background: "#FFFFFF" }}>
-                <button type="button" disabled={step === 2} onClick={step === 1 ? reset : () => { memoire.effacer(); setStep(1); }} style={btnS}>{step === 1 ? "Annuler" : "Retour"}</button>
+                <button type="button" disabled={step === 2} onClick={step === 1 ? reset : retourImport} style={btnS}>{step === 1 ? "Annuler" : "Retour"}</button>
                 <button type="button" className="ie-primary" disabled={step === 2} onClick={step === 1 ? lancer : reset} style={btnP}>{step === 1 ? "Lancer l’import" : step === 2 ? "Voir le rapport" : "Nouvel import"}</button>
               </div>
             </section>
@@ -335,7 +343,7 @@ export function Donnees() {
                 return (
                   <button key={h.id} type="button" className="ie-hist" aria-current={actif ? "true" : undefined} onClick={() => consulter(h)}
                     title={enCours ? "Suivre la progression de cet import" : "Voir le détail de cet import"}
-                    style={{ display: "flex", gap: 12, alignItems: "flex-start", width: "100%", padding: "12px 10px", margin: "0 -6px", border: "none", borderBottom: "1px solid #F5F5F4", borderRadius: 10, background: actif ? "#FAF6EC" : "transparent", boxShadow: actif ? "inset 3px 0 0 #C9A44C" : undefined, font: "inherit", color: "#0B1424", textAlign: "left", cursor: "pointer" }}>
+                    style={{ display: "flex", gap: 12, alignItems: "flex-start", width: "100%", padding: "12px 10px", font: "inherit", color: "#0B1424", textAlign: "left", cursor: "pointer" }}>
                     <span style={{ width: 38, height: 38, flex: "none", borderRadius: 10, background: "#F5F5F4", color: "#8A6A1F", display: "flex", alignItems: "center", justifyContent: "center", fontSize: "var(--t-2xs)", fontWeight: 700 }}>{extensionImport(h)}</span>
                     <span style={{ flex: 1, minWidth: 0, display: "flex", flexDirection: "column", gap: 3 }}>
                       <span style={{ display: "flex", alignItems: "center", gap: 8, justifyContent: "space-between" }}>
