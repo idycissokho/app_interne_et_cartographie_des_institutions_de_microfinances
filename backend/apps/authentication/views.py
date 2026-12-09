@@ -6,14 +6,22 @@ from rest_framework import status
 from rest_framework.exceptions import ValidationError
 from rest_framework.permissions import AllowAny, IsAuthenticated
 from rest_framework.response import Response
-from rest_framework.throttling import ScopedRateThrottle
+from rest_framework.throttling import BaseThrottle, ScopedRateThrottle
 from rest_framework.views import APIView
 from rest_framework_simplejwt.exceptions import TokenError
 from rest_framework_simplejwt.tokens import RefreshToken
 
 from apps.audit.models import JournalAudit
 
-from .serializers import ChangePasswordSerializer, LoginSerializer, UtilisateurSerializer
+from . import reinitialisation
+from .models import DemandeReinitialisation
+from .serializers import (
+    ChangePasswordSerializer,
+    LoginSerializer,
+    MotDePasseOublieSerializer,
+    ReinitialisationSerializer,
+    UtilisateurSerializer,
+)
 
 audit_logger = logging.getLogger("audit")
 
@@ -148,3 +156,70 @@ class ChangePasswordView(APIView):
             {"detail": "Mot de passe modifié avec succès."},
             status=status.HTTP_200_OK,
         )
+
+
+class MotDePasseOublieView(APIView):
+    """
+    POST /api/v1/auth/mot-de-passe-oublie/   {"email": "..."}
+    Envoie un lien de réinitialisation par e-mail si un serveur d'e-mails est configuré, sinon
+    transmet la demande aux administrateurs. Réponse identique que le compte existe ou non.
+    """
+
+    permission_classes = [AllowAny]
+    authentication_classes = []
+    throttle_classes = [ScopedRateThrottle]
+    throttle_scope = "mot_de_passe_oublie"
+
+    def post(self, request):
+        serializer = MotDePasseOublieSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        # IP lue comme pour les limites de requêtes (proxy de confiance, NUM_PROXIES).
+        reinitialisation.demander(serializer.validated_data["email"], BaseThrottle().get_ident(request))
+        mode = reinitialisation.mode_reinitialisation()
+        detail = (
+            "Si un compte actif correspond à cette adresse, un e-mail contenant un lien de réinitialisation "
+            "vient de lui être envoyé. Sans nouvelles d'ici quelques minutes, contactez un administrateur."
+            if mode == "email"
+            else "Si un compte actif correspond à cette adresse, votre demande a été transmise aux administrateurs. "
+            "Ils vous communiqueront un mot de passe provisoire, à remplacer à votre prochaine connexion."
+        )
+        return Response({"mode": mode, "detail": detail}, status=status.HTTP_200_OK)
+
+
+class ReinitialisationView(APIView):
+    """
+    POST /api/v1/auth/reinitialiser/   {"uid", "jeton", "nouveau_mot_de_passe", "confirmation"}
+    Applique le nouveau mot de passe choisi depuis le lien reçu par e-mail : le lien ne sert plus
+    ensuite, et les sessions ouvertes du compte sont fermées.
+    """
+
+    permission_classes = [AllowAny]
+    authentication_classes = []
+    throttle_classes = [ScopedRateThrottle]
+    throttle_scope = "mot_de_passe_oublie"
+
+    def post(self, request):
+        serializer = ReinitialisationSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        utilisateur = serializer.validated_data["utilisateur"]
+        utilisateur.set_password(serializer.validated_data["nouveau_mot_de_passe"])
+        utilisateur.doit_changer_mot_de_passe = False
+        utilisateur.save(update_fields=["password", "doit_changer_mot_de_passe", "date_modification"])
+        DemandeReinitialisation.clore(utilisateur)
+        # Sessions ouvertes ailleurs (poste partagé, appareil perdu) : jetons de renouvellement révoqués.
+        from rest_framework_simplejwt.token_blacklist.models import (
+            BlacklistedToken,
+            OutstandingToken,
+        )
+
+        for jeton in OutstandingToken.objects.filter(user=utilisateur):
+            BlacklistedToken.objects.get_or_create(token=jeton)
+
+        audit_logger.info("PASSWORD_RESET user=%s", utilisateur.email)
+        JournalAudit.enregistrer(
+            utilisateur,
+            JournalAudit.Action.CHANGEMENT_MOT_DE_PASSE,
+            f"authentication.Utilisateur:{utilisateur.pk}",
+            {"motif": "mot de passe oublié"},
+        )
+        return Response({"detail": "Mot de passe modifié. Vous pouvez vous connecter."}, status=status.HTTP_200_OK)

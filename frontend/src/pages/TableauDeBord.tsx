@@ -27,7 +27,7 @@ const svg = (enfants: ReactNode, sw = "2") => (
 
 const LIBELLE_ACTION: Record<string, string> = {
   CREATION: "Création", MODIFICATION: "Modification", SUPPRESSION: "Désactivation", CONSULTATION: "Fiche dirigeant consultée",
-  CONNEXION: "Connexion", DECONNEXION: "Déconnexion", CHANGEMENT_MOT_DE_PASSE: "Mot de passe modifié",
+  CONNEXION: "Connexion", DECONNEXION: "Déconnexion", CHANGEMENT_MOT_DE_PASSE: "Mot de passe modifié", DEMANDE_REINITIALISATION: "Mot de passe oublié : demande à traiter", LIEN_REINITIALISATION_ENVOYE: "Lien de mot de passe envoyé",
   IMPORTATION: "Import", EXPORTATION: "Export",
 };
 const PASTILLE_ACTION: Record<string, string> = { IMPORTATION: "#C9A44C", CONSULTATION: "#0B1424", MODIFICATION: "#15803D", CREATION: "#15803D", SUPPRESSION: "#B91C1C" };

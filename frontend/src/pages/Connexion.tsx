@@ -142,7 +142,7 @@ export function Connexion() {
             style={{ width: "clamp(170px, 25.5vh, 230px)", height: "auto", display: "block", ...(theme === "sombre" ? { background: "#FFFFFF", padding: "8px 10px", borderRadius: 10, boxSizing: "content-box" } : {}) }} />
           <div style={{ display: "flex", flexDirection: "column", gap: "clamp(4px, 0.9vh, 8px)" }}>
             <h2 style={{ margin: 0, fontSize: "clamp(1.625rem, 3.6vh, 2rem)", fontWeight: 700, letterSpacing: "-0.022em" }}>Connexion</h2>
-            <p style={{ margin: 0, fontSize: "clamp(0.9375rem, 1.7vh, 1rem)", color: c.doux, lineHeight: 1.55 }}>Accédez à l'espace de cartographie et de gouvernance des institutions de microfinance.</p>
+            <p style={{ margin: 0, fontSize: "clamp(0.9375rem, 1.7vh, 1rem)", color: c.doux, lineHeight: 1.55 }}>Accédez à l'espace.</p>
           </div>
           {motif && !erreur && (
             <div role="status" style={{ display: "flex", gap: 10, alignItems: "flex-start", padding: "10px 14px", borderRadius: 10, border: `1px solid ${c.bord}`, fontSize: "var(--t-sm)", lineHeight: 1.5, color: c.doux }}>
@@ -156,7 +156,7 @@ export function Connexion() {
               <input id="ci-email" className="ci-input" type="email" required autoComplete="username" placeholder="prenom.nom@finances.gouv.sn" value={email} disabled={envoi} onChange={(e) => setEmail(e.target.value)} style={champ} />
             </div>
             <div style={{ display: "flex", flexDirection: "column", gap: "clamp(5px, 0.9vh, 8px)" }}>
-              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline" }}><label htmlFor="ci-pass" style={libelle}>Mot de passe</label><a href="#" style={{ fontSize: "var(--t-sm)", fontWeight: 500, color: c.lien }}>Mot de passe oublié ?</a></div>
+              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline" }}><label htmlFor="ci-pass" style={libelle}>Mot de passe</label><Link to={email.trim() ? `/mot-de-passe-oublie?email=${encodeURIComponent(email.trim())}` : "/mot-de-passe-oublie"} style={{ fontSize: "var(--t-sm)", fontWeight: 500, color: c.lien }}>Mot de passe oublié ?</Link></div>
               <ChampMotDePasse id="ci-pass" className="ci-input" couleur={c.doux} required autoComplete="current-password" placeholder="••••••••••" value={motDePasse} disabled={envoi} onChange={(e) => setMotDePasse(e.target.value)} style={champ} />
             </div>
             <label style={{ display: "flex", alignItems: "center", gap: 10, fontSize: "var(--t-md)", color: c.doux }}><input type="checkbox" checked={rester} onChange={(e) => setRester(e.target.checked)} style={{ width: 18, height: 18, accentColor: "#C9A44C" }} /> Rester connecté sur ce poste</label>

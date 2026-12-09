@@ -13,6 +13,7 @@ import time
 from django.conf import settings
 from django.contrib.auth import authenticate
 from django.contrib.auth.password_validation import validate_password
+from django.core.exceptions import ValidationError as DjangoValidationError
 from rest_framework import serializers
 from rest_framework_simplejwt.exceptions import InvalidToken
 from rest_framework_simplejwt.serializers import TokenRefreshSerializer
@@ -107,3 +108,35 @@ class RafraichissementSerializer(TokenRefreshSerializer):
         if not Utilisateur.objects.filter(pk=id_utilisateur, is_active=True).exists():
             raise InvalidToken("Ce compte n'est plus actif.")
         return super().validate(attrs)
+
+
+class MotDePasseOublieSerializer(serializers.Serializer):
+    """Adresse du compte dont le mot de passe est oublié."""
+
+    email = serializers.EmailField()
+
+
+class ReinitialisationSerializer(serializers.Serializer):
+    """Nouveau mot de passe choisi depuis le lien reçu par e-mail."""
+
+    uid = serializers.CharField()
+    jeton = serializers.CharField()
+    nouveau_mot_de_passe = serializers.CharField(write_only=True)
+    confirmation = serializers.CharField(write_only=True)
+
+    def validate(self, attrs):
+        from .reinitialisation import utilisateur_du_lien
+
+        utilisateur = utilisateur_du_lien(attrs["uid"], attrs["jeton"])
+        if utilisateur is None:
+            raise serializers.ValidationError(
+                {"jeton": "Ce lien n'est plus valable (expiré ou déjà utilisé). Refaites une demande depuis la page de connexion."}
+            )
+        if attrs["nouveau_mot_de_passe"] != attrs["confirmation"]:
+            raise serializers.ValidationError({"confirmation": "Les mots de passe ne correspondent pas."})
+        try:
+            validate_password(attrs["nouveau_mot_de_passe"], utilisateur)
+        except DjangoValidationError as e:
+            raise serializers.ValidationError({"nouveau_mot_de_passe": list(e.messages)}) from e
+        attrs["utilisateur"] = utilisateur
+        return attrs

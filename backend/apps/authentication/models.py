@@ -67,3 +67,35 @@ class Utilisateur(AbstractBaseUser, PermissionsMixin):
     @property
     def is_superviseur(self):
         return self.role == self.Role.SUPERVISEUR
+
+
+class DemandeReinitialisation(models.Model):
+    """
+    « Mot de passe oublié » sans envoi d'e-mail (aucun serveur SMTP configuré, ou envoi en échec) :
+    la demande est transmise aux administrateurs, qui donnent un mot de passe provisoire depuis
+    l'administration (l'utilisateur devra le changer à sa connexion suivante).
+    """
+
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    utilisateur = models.ForeignKey(
+        Utilisateur, on_delete=models.CASCADE, related_name="demandes_reinitialisation", verbose_name="Utilisateur"
+    )
+    date_demande = models.DateTimeField(auto_now_add=True, verbose_name="Demandée le")
+    adresse_ip = models.GenericIPAddressField(null=True, blank=True, verbose_name="Adresse IP")
+    traitee = models.BooleanField(default=False, verbose_name="Traitée")
+    date_traitement = models.DateTimeField(null=True, blank=True, verbose_name="Traitée le")
+
+    class Meta:
+        verbose_name = "Demande de mot de passe oublié"
+        verbose_name_plural = "Demandes de mot de passe oublié"
+        ordering = ["traitee", "-date_demande"]
+
+    def __str__(self):
+        return f"{self.utilisateur.email} · {self.date_demande:%d/%m/%Y %H:%M}"
+
+    @classmethod
+    def clore(cls, utilisateur):
+        """Clôt les demandes en attente d'un compte dont le mot de passe vient d'être changé."""
+        from django.utils import timezone
+
+        cls.objects.filter(utilisateur=utilisateur, traitee=False).update(traitee=True, date_traitement=timezone.now())

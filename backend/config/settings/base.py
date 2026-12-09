@@ -175,6 +175,14 @@ IMPORT_DELAI_INTERRUPTION = env.int("IMPORT_DELAI_INTERRUPTION", default=10)
 # Validation des mots de passe
 # ---------------------------------------------------------------------------
 
+# « Mot de passe oublié » : lien par e-mail si un serveur d'e-mails est renseigné (EMAIL_HOST),
+# sinon demande transmise aux administrateurs (mot de passe provisoire donné dans l'administration).
+REINITIALISATION_PAR_EMAIL = env.bool("REINITIALISATION_PAR_EMAIL", default=bool(env("EMAIL_HOST", default="").strip()))
+# Adresse de l'interface, utilisée dans le lien envoyé (à défaut : première origine CSRF de confiance).
+URL_APPLICATION = env("DJANGO_URL_APPLICATION", default="")
+# Durée de validité du lien de réinitialisation (secondes).
+PASSWORD_RESET_TIMEOUT = env.int("REINITIALISATION_DUREE_SECONDES", default=3600)
+
 AUTH_PASSWORD_VALIDATORS = [
     {"NAME": "django.contrib.auth.password_validation.UserAttributeSimilarityValidator"},
     {"NAME": "django.contrib.auth.password_validation.MinimumLengthValidator"},
@@ -316,6 +324,8 @@ REST_FRAMEWORK = {
         "public": env("LIMITE_PUBLIC", default="60/min"),
         # Itinéraire depuis l'accueil public (sans connexion) : par adresse IP, ménage le moteur.
         "itineraire_public": env("LIMITE_ITINERAIRE_PUBLIC", default="20/min"),
+        # « Mot de passe oublié » (demande et nouveau mot de passe) : par adresse IP.
+        "mot_de_passe_oublie": env("LIMITE_MOT_DE_PASSE_OUBLIE", default="5/min"),
     },
 }
 
