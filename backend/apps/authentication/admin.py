@@ -8,8 +8,10 @@ Hérite de UserAdmin pour conserver la gestion native des mots de passe.
 from django.contrib import admin
 from django.contrib.auth.admin import UserAdmin
 from django.contrib.auth.forms import AdminPasswordChangeForm
+from django.urls import reverse
+from django.utils.html import format_html
 
-from .models import Utilisateur
+from .models import DemandeReinitialisation, Utilisateur
 
 
 class MotDePasseProvisoireForm(AdminPasswordChangeForm):
@@ -17,7 +19,9 @@ class MotDePasseProvisoireForm(AdminPasswordChangeForm):
 
     def save(self, commit=True):
         self.user.doit_changer_mot_de_passe = True
-        return super().save(commit=commit)
+        utilisateur = super().save(commit=commit)
+        DemandeReinitialisation.clore(self.user)  # « mot de passe oublié » : demande traitée
+        return utilisateur
 
 
 @admin.register(Utilisateur)
@@ -54,3 +58,23 @@ class UtilisateurAdmin(UserAdmin):
         if not change:
             obj.doit_changer_mot_de_passe = True
         super().save_model(request, obj, form, change)
+
+
+@admin.register(DemandeReinitialisation)
+class DemandeReinitialisationAdmin(admin.ModelAdmin):
+    """Demandes « mot de passe oublié » transmises aux administrateurs (pas d'envoi d'e-mail)."""
+
+    list_display = ("utilisateur", "date_demande", "traitee", "action")
+    list_filter = ("traitee",)
+    search_fields = ("utilisateur__email", "utilisateur__nom", "utilisateur__prenom")
+    readonly_fields = ("utilisateur", "date_demande", "adresse_ip", "traitee", "date_traitement", "action")
+
+    def has_add_permission(self, request):
+        return False
+
+    @admin.display(description="Traitement")
+    def action(self, obj):
+        if obj.traitee:
+            return "Mot de passe changé"
+        url = reverse("admin:authentication_utilisateur_password_change", args=[obj.utilisateur_id])
+        return format_html('<a href="{}">Donner un mot de passe provisoire</a>', url)

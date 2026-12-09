@@ -20,6 +20,7 @@ const LIB_ACTION: Record<string, string> = {
   CONSULTATION: "Consultation", CREATION: "Création", MODIFICATION: "Modification", SUPPRESSION: "Désactivation",
   IMPORTATION: "Import", EXPORTATION: "Export", CONNEXION: "Connexion", DECONNEXION: "Déconnexion",
   CHANGEMENT_MOT_DE_PASSE: "Changement de mot de passe",
+  DEMANDE_REINITIALISATION: "Mot de passe oublié (demande aux administrateurs)", LIEN_REINITIALISATION_ENVOYE: "Mot de passe oublié (lien envoyé par e-mail)",
 };
 const LIB_STATUT_IMPORT: Record<string, string> = { EN_ATTENTE: "En attente", EN_COURS: "En cours", TERMINE: "Terminé", ECHEC: "Échec" };
 const LIB_TYPE_DONNEES: Record<string, string> = { IMF: "des institutions", POINTS_SERVICE: "des points de service", DIRIGEANTS: "des dirigeants" };

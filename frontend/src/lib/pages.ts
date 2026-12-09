@@ -54,6 +54,8 @@ export const PAGES = {
   donnees: chargerPage(() => import("../pages/Donnees").then((m) => ({ default: m.Donnees }))),
   audit: chargerPage(() => import("../pages/Audit").then((m) => ({ default: m.Audit }))),
   motDePasse: chargerPage(() => import("../pages/MotDePasse").then((m) => ({ default: m.MotDePasse }))),
+  motDePasseOublie: chargerPage(() => import("../pages/MotDePasseOublie").then((m) => ({ default: m.MotDePasseOublie }))),
+  reinitialiserMotDePasse: chargerPage(() => import("../pages/MotDePasseOublie").then((m) => ({ default: m.ReinitialiserMotDePasse }))),
   itineraire: chargerPage(() => import("../pages/Itineraire").then((m) => ({ default: m.Itineraire }))),
 };
 

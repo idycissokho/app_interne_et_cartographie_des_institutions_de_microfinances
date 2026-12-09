@@ -28,6 +28,8 @@ const Donnees = lazy(PAGES.donnees);
 const Audit = lazy(PAGES.audit);
 const Itineraire = lazy(PAGES.itineraire);
 const MotDePasse = lazy(PAGES.motDePasse);
+const MotDePasseOublie = lazy(PAGES.motDePasseOublie);
+const ReinitialiserMotDePasse = lazy(PAGES.reinitialiserMotDePasse);
 
 /** Connexion requise, et éventuellement un ensemble de rôles autorisés. */
 function Protege({ children, roles }: { children: ReactNode; roles?: Role[] }) {
@@ -76,6 +78,8 @@ export function App() {
           <Route path="/donnees" element={<Protege roles={ADMIN}><Donnees /></Protege>} />
           <Route path="/audit" element={<Protege roles={ADMIN}><Audit /></Protege>} />
           <Route path="/mot-de-passe" element={<MotDePasse />} />
+          <Route path="/mot-de-passe-oublie" element={<MotDePasseOublie />} />
+          <Route path="/reinitialiser-mot-de-passe/:uid/:jeton" element={<ReinitialiserMotDePasse />} />
           <Route path="/itineraire" element={<Protege><Itineraire /></Protege>} />
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>

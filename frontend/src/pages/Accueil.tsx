@@ -233,7 +233,6 @@ export function Accueil() {
         <div className="rg-largeur rg-entete-in">
           <Link to="/" className="rg-marque" aria-label="Accueil — Direction de la Réglementation et de la Supervision des SFD"><img src={logo} alt="" /></Link>
           <nav className="rg-entete-nav" aria-label="Accès">
-            <span className="rg-entete-mention">Réseau interne · Ministère des Finances et du Budget</span>
             {utilisateur
               ? <Link to="/tableau-de-bord" className="rg-acces">Ouvrir l'application <span aria-hidden="true">→</span></Link>
               : <Link to="/connexion" className="rg-acces">Espace agents <span aria-hidden="true">→</span></Link>}
