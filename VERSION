@@ -1,0 +1,4 @@
+branche=deploiement-intranet
+source=master@1a0abd891b51170f3530458398727451b6f18703
+date=2026-12-10T10:49:44Z
+# Généré par deploy/intranet-sans-docker/preparer-branche.sh — ne pas modifier à la main.
